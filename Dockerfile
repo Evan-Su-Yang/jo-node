@@ -1,22 +1,21 @@
-FROM node:22-alpine AS builder
-WORKDIR /app
-RUN apk add --no-cache curl unzip
-RUN curl -fsSL -o xray.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip \
- && unzip -o xray.zip xray \
- && chmod +x xray \
- && rm -f xray.zip
-COPY package.json ./
-RUN npm install --omit=dev
-COPY index.js ./
+FROM golang:alpine AS xray-builder
+RUN apk add --no-cache git ca-certificates
+WORKDIR /src
+RUN git clone --depth 1 https://github.com/XTLS/Xray-core.git . \
+    && go get github.com/pion/dtls/v3@v3.1.14 \
+    && go mod tidy \
+    && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /xray ./main
 
-FROM node:22-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production
 ENV PORT=3000
 WORKDIR /app
-RUN apk upgrade --no-cache
-COPY --from=builder --chown=node:node /app/index.js ./index.js
-COPY --from=builder --chown=node:node /app/xray ./xray
-RUN chown node:node /app
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+COPY --chown=node:node index.js ./index.js
+COPY --from=xray-builder --chown=node:node /xray ./xray
+RUN chown node:node /app && chmod +x /app/xray
 EXPOSE 3000
 USER node
 CMD ["node", "index.js"]
