@@ -16,7 +16,6 @@ WORKDIR /app
 RUN apk upgrade --no-cache
 COPY --from=builder --chown=node:node /app/index.js ./index.js
 COPY --from=builder --chown=node:node /app/xray ./xray
-COPY --from=builder /app/node_modules ./node_modules
 RUN chown node:node /app
 EXPOSE 3000
 USER node
