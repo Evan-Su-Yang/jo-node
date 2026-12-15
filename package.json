@@ -1,1 +1,1 @@
-{"name": "jo-node", "version": "1.0.0", "scripts": {"start": "node index.js"}}
+{"dependencies":{"ws":"^8.18.0"},"engines":{"node":">=18"},"name":"javer-node","private":true,"scripts":{"start":"node index.js"},"version":"1.0.0"}
