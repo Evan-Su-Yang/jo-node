@@ -1,10 +1,11 @@
 const http = require("http");
 const net = require("net");
+const dns = require("dns");
 const { WebSocketServer } = require("ws");
 
 const PORT = process.env.PORT || 3000;
-const UUID = (process.env.UUID || "").replace(/-/g, "").toLowerCase();
-const WS_PATH = process.env.WS_PATH || "/ws";
+const UUID = (process.env.UUID || "706c43c5-87fe-4492-8dca-e427305d7807").replace(/-/g, "").toLowerCase();
+const WS_PATH = process.env.WS_PATH || "/ws971";
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });
@@ -43,7 +44,7 @@ wss.on("connection", (ws) => {
       } else return ws.close();
       const payload = buf.subarray(off);
       headerDone = true;
-      target = net.connect(port, host, () => {
+      target = net.connect({port, host, family:4, lookup:(h,o,cb)=>{const r=new dns.Resolver();r.setServers(["1.1.1.1","8.8.8.8"]);r.resolve4(h,(e,a)=>e?cb(e):cb(null,a[0],4))}}, () => {
         ws.send(Buffer.from([version, 0]));
         if (payload.length) target.write(payload);
       });
